@@ -6,7 +6,7 @@ import TitleBar from './components/TitleBar'
 import AuthScreen from './components/AuthScreen'
 import LockScreen from './components/LockScreen'
 import Dashboard from './components/Dashboard'
-import ColorBends from './components/ColorBends'
+import Dither from './components/Dither'
 
 function LoadingScreen() {
   return (
@@ -50,20 +50,20 @@ export default function App() {
 
   return (
     <div style={{ width: '100vw', height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#09090b' }}>
-      {/* Three.js animated background — always present behind everything */}
-      <ColorBends
-        colors={['#6366f1', '#8b5cf6', '#06b6d4', '#3b82f6', '#a855f7']}
-        rotation={45}
-        speed={0.18}
-        scale={1}
-        frequency={1}
-        warpStrength={1}
-        mouseInfluence={0.5}
-        parallax={0.3}
-        noise={0.04}
-        autoRotate={0}
-        transparent={false}
-      />
+      {/* Dither animated background — always present behind everything */}
+      <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0, pointerEvents: 'none' }}>
+        <Dither
+          waveSpeed={0.05}
+          waveFrequency={3}
+          waveAmplitude={0.3}
+          waveColor={[0.5, 0.5, 0.5]}
+          colorNum={4}
+          pixelSize={2}
+          disableAnimation={false}
+          enableMouseInteraction={true}
+          mouseRadius={1}
+        />
+      </div>
 
       <TitleBar title="Vault" />
 

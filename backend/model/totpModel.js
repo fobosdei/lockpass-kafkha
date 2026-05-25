@@ -1,14 +1,15 @@
 /**
- * TOTP Model — Supabase operations for totp_entries
- * Uses service_role key (bypasses RLS)
+ * TOTP Model — Dual mode: Supabase (cloud) or SQLite (local)
  */
+const { isLocal, isCloud } = require('../db')
+const LocalTOTPModel = require('./localTOTPModel')
 const { getSupabaseAdmin } = require('../middleware/security')
 
 const TOTPModel = {
-  /**
-   * Get all TOTP entries for a user
-   */
   async getAll(userId) {
+    if (isLocal()) {
+      return LocalTOTPModel.getAll(userId)
+    }
     const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('totp_entries')
@@ -20,10 +21,10 @@ const TOTPModel = {
     return data || []
   },
 
-  /**
-   * Create a new TOTP entry
-   */
   async create(entry) {
+    if (isLocal()) {
+      return LocalTOTPModel.create(entry)
+    }
     const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('totp_entries')
@@ -34,10 +35,10 @@ const TOTPModel = {
     return data
   },
 
-  /**
-   * Update a TOTP entry (must belong to user)
-   */
   async update(entryId, userId, updates) {
+    if (isLocal()) {
+      return LocalTOTPModel.update(entryId, userId, updates)
+    }
     const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('totp_entries')
@@ -50,10 +51,10 @@ const TOTPModel = {
     return data
   },
 
-  /**
-   * Delete a TOTP entry (must belong to user)
-   */
   async remove(entryId, userId) {
+    if (isLocal()) {
+      return LocalTOTPModel.remove(entryId, userId)
+    }
     const supabase = getSupabaseAdmin()
     const { error } = await supabase
       .from('totp_entries')

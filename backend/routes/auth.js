@@ -144,9 +144,12 @@ router.get('/sentinel', requireAuth, async (req, res) => {
  */
 router.post('/logout', requireAuth, async (req, res) => {
   try {
-    const { getSupabaseAdmin } = require('../middleware/security')
-    const supabase = getSupabaseAdmin()
-    await supabase.auth.admin.signOut(req.token)
+    const { isLocal, getSupabaseAdmin } = require('../middleware/security')
+    if (!isLocal()) {
+      const supabase = getSupabaseAdmin()
+      await supabase.auth.admin.signOut(req.token)
+    }
+    // Local mode: JWT simply expires on its own, no server-side invalidation needed
   } catch { /* always succeed from client perspective */ }
   res.json({ message: 'Sesión cerrada' })
 })

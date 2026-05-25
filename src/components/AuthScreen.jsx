@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Shield, Eye, EyeOff, Mail, Lock, AlertCircle } from 'lucide-react'
+import { Eye, EyeOff, Mail, Lock, AlertCircle } from 'lucide-react'
+import logoImg from '../assets/lock-pass.png'
 import toast from 'react-hot-toast'
 import useVaultStore from '../store/useVaultStore'
 
@@ -117,16 +118,18 @@ export default function AuthScreen() {
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: 56,
-              height: 56,
+              width: 80,
+              height: 80,
               borderRadius: 16,
-              background: 'rgba(22,101,52,0.2)',
-              border: '1px solid rgba(22,163,74,0.4)',
+              background: 'rgba(22,101,52,0.15)',
+              border: '1px solid rgba(22,163,74,0.3)',
               backdropFilter: 'blur(12px)',
               marginBottom: 16,
-              boxShadow: '0 0 32px rgba(22,101,52,0.25)',
+              boxShadow: '0 0 32px rgba(22,101,52,0.2)',
+              overflow: 'hidden',
+              padding: 10,
             }}>
-              <Shield size={26} style={{ color: '#86efac' }} />
+              <img src={logoImg} alt="Vault" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             </div>
             <h1 style={{ fontSize: 22, fontWeight: 700, color: '#fff', marginBottom: 6, letterSpacing: '-0.01em' }}>
               Vault Authenticator

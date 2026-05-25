@@ -217,6 +217,9 @@ body {
   box-shadow: 0 4px 16px rgba(0,0,0,0.3);
 }
 
+/* ── Credential Card ────────────────────────────────────── */
+/* Estilos inline en CredentialCard.jsx */
+
 /* TOTP rotating code */
 .totp-code {
   font-family: 'JetBrains Mono', 'Fira Code', monospace;
@@ -276,3 +279,13 @@ body {
 
 .fade-up { animation: fadeUp 0.25s ease forwards; }
 .spin     { animation: spin 1s linear infinite; }
+
+/* ── Liquid Glass ───────────────────────────────────────── */
+.glass-surface {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: opacity 0.26s ease-out;
+}

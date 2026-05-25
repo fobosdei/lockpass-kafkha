@@ -3,19 +3,19 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   X, Eye, EyeOff, Globe, Monitor, Github, Users,
   Landmark, Briefcase, Mail, Box, Layers, RefreshCw,
-  Lock, User, Link, FileText,
+  Lock, User, Link, FileText, Sparkles, ShieldCheck,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import useVaultStore from '../store/useVaultStore'
 
 const CATEGORIES = [
-  { value: 'general',        label: 'General',    Icon: Layers    },
-  { value: 'redes_sociales', label: 'Social',     Icon: Users     },
-  { value: 'banco',          label: 'Banco',      Icon: Landmark  },
-  { value: 'trabajo',        label: 'Trabajo',    Icon: Briefcase },
-  { value: 'email',          label: 'Email',      Icon: Mail      },
-  { value: 'juegos',         label: 'Juegos',     Icon: Monitor   },
-  { value: 'otro',           label: 'Otro',       Icon: Box       },
+  { value: 'general',        label: 'General',    Icon: Layers,    color: '#a1a1aa' },
+  { value: 'redes_sociales', label: 'Social',     Icon: Users,     color: '#60a5fa' },
+  { value: 'banco',          label: 'Banco',      Icon: Landmark,  color: '#4ade80' },
+  { value: 'trabajo',        label: 'Trabajo',    Icon: Briefcase, color: '#f472b6' },
+  { value: 'email',          label: 'Email',      Icon: Mail,      color: '#fbbf24' },
+  { value: 'juegos',         label: 'Juegos',     Icon: Monitor,   color: '#a78bfa' },
+  { value: 'otro',           label: 'Otro',       Icon: Box,       color: '#94a3b8' },
 ]
 
 /** Generate a secure random password */
@@ -41,23 +41,50 @@ function checkStrength(pw) {
   return { score, label: 'Muy fuerte', color: '#4ade80' }
 }
 
-// Field component outside to avoid focus-loss bug
-function Field({ label, icon: Icon, type = 'text', placeholder, value, onChange, rightSlot }) {
+// Premium input field component
+function Field({ label, icon: Icon, type = 'text', placeholder, value, onChange, rightSlot, required }) {
+  const [focused, setFocused] = useState(false)
+  const hasValue = value && value.length > 0
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-      <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>{label}</label>
-      <div style={{ position: 'relative' }}>
-        <Icon size={14} style={{
-          position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)',
-          color: 'var(--text-muted)', pointerEvents: 'none',
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 3 }}>
+        {label}
+        {required && <span style={{ color: 'var(--danger)', fontSize: 10 }}>*</span>}
+      </label>
+      <div style={{
+        position: 'relative',
+        borderRadius: 10,
+        background: focused ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.03)',
+        border: `1px solid ${focused ? 'rgba(99,102,241,0.4)' : 'rgba(255,255,255,0.08)'}`,
+        transition: 'all 0.2s ease',
+      }}>
+        <Icon size={15} style={{
+          position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
+          color: focused ? 'rgba(99,102,241,0.7)' : 'var(--text-muted)',
+          pointerEvents: 'none',
+          transition: 'color 0.2s',
         }} />
         <input
           type={type}
           placeholder={placeholder}
           value={value}
           onChange={onChange}
-          className="vault-input"
-          style={{ paddingLeft: 32, paddingRight: rightSlot ? 36 : 12, fontSize: 13 }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          style={{
+            width: '100%',
+            background: 'transparent',
+            border: 'none',
+            borderRadius: 10,
+            padding: '10px 12px 10px 36px',
+            paddingRight: rightSlot ? 80 : 12,
+            fontSize: 13,
+            color: 'var(--text)',
+            fontFamily: 'inherit',
+            outline: 'none',
+            letterSpacing: hasValue && type === 'password' ? '0.05em' : 'inherit',
+          }}
         />
         {rightSlot && (
           <div style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)' }}>
@@ -120,67 +147,105 @@ export default function AddCredentialModal({ editEntry = null, onClose }) {
     onClose?.()
   }
 
+  const selectedCat = CATEGORIES.find(c => c.value === category)
+
   return (
     <AnimatePresence>
-      <div
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
         style={{
           position: 'fixed', inset: 0, zIndex: 100,
-          background: 'rgba(0,0,0,0.65)',
-          backdropFilter: 'blur(4px)',
+          background: 'rgba(0,0,0,0.55)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: '16px',
         }}
         onClick={e => { if (e.target === e.currentTarget) handleClose() }}
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 12 }}
+          initial={{ opacity: 0, scale: 0.94, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          transition={{ duration: 0.2 }}
-          className="card"
-          style={{ width: '100%', maxWidth: 460, maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+          exit={{ opacity: 0, scale: 0.94, y: 16 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            width: '100%',
+            maxWidth: 440,
+            maxHeight: '92vh',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            borderRadius: 20,
+            background: 'rgba(14, 14, 18, 0.82)',
+            backdropFilter: 'blur(32px) saturate(1.3)',
+            WebkitBackdropFilter: 'blur(32px) saturate(1.3)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            boxShadow: '0 24px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04)',
+          }}
         >
           {/* Header */}
           <div style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '18px 20px 0',
+            padding: '20px 22px 0',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{
-                width: 32, height: 32, borderRadius: 8,
-                background: 'var(--accent-dim)',
-                border: '1px solid rgba(99,102,241,0.25)',
+                width: 36, height: 36, borderRadius: 10,
+                background: 'linear-gradient(135deg, rgba(22,101,52,0.25), rgba(22,101,52,0.1))',
+                border: '1px solid rgba(34,197,94,0.25)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
+                boxShadow: '0 0 20px rgba(34,197,94,0.12)',
               }}>
-                <Lock size={15} style={{ color: 'var(--accent-light)' }} />
+                {isEdit
+                  ? <ShieldCheck size={16} style={{ color: '#4ade80' }} />
+                  : <Sparkles size={16} style={{ color: '#4ade80' }} />
+                }
               </div>
-              <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
-                {isEdit ? 'Editar credencial' : 'Nueva credencial'}
-              </h3>
+              <div>
+                <h3 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', letterSpacing: '-0.01em' }}>
+                  {isEdit ? 'Editar credencial' : 'Nueva credencial'}
+                </h3>
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>
+                  {isEdit ? 'Actualiza los datos de esta cuenta' : 'Guarda una nueva cuenta de forma segura'}
+                </p>
+              </div>
             </div>
-            <button
+            <motion.button
+              whileHover={{ scale: 1.1, rotate: 90 }}
+              whileTap={{ scale: 0.9 }}
               onClick={handleClose}
               style={{
-                background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--text-muted)', padding: 4, borderRadius: 6,
+                background: 'rgba(255,255,255,0.05)',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: 8,
+                cursor: 'pointer',
+                color: 'var(--text-muted)',
+                padding: 6,
                 display: 'flex', alignItems: 'center',
+                transition: 'all 0.15s',
               }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = 'var(--text)' }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = 'var(--text-muted)' }}
             >
-              <X size={18} />
-            </button>
+              <X size={16} />
+            </motion.button>
           </div>
 
           {/* Scrollable form */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px 20px 20px' }}>
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ flex: 1, overflowY: 'auto', padding: '18px 22px 22px' }}>
+            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
               {/* Service name */}
               <Field
-                label="Servicio / Sitio web *"
+                label="Servicio / Sitio web"
                 icon={Globe}
                 placeholder="Google, Netflix, Instagram..."
                 value={title}
                 onChange={e => setTitle(e.target.value)}
+                required
               />
 
               {/* Username */}
@@ -193,13 +258,19 @@ export default function AddCredentialModal({ editEntry = null, onClose }) {
               />
 
               {/* Password */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
-                  Contraseña *
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 3 }}>
+                  Contraseña <span style={{ color: 'var(--danger)', fontSize: 10 }}>*</span>
                 </label>
-                <div style={{ position: 'relative' }}>
-                  <Lock size={14} style={{
-                    position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)',
+                <div style={{
+                  position: 'relative',
+                  borderRadius: 10,
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  transition: 'all 0.2s ease',
+                }}>
+                  <Lock size={15} style={{
+                    position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
                     color: 'var(--text-muted)', pointerEvents: 'none',
                   }} />
                   <input
@@ -207,46 +278,69 @@ export default function AddCredentialModal({ editEntry = null, onClose }) {
                     placeholder="Tu contraseña"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    className="vault-input"
-                    style={{ paddingLeft: 32, paddingRight: 68, fontSize: 13, fontFamily: password && !showPass ? 'monospace' : 'inherit' }}
+                    style={{
+                      width: '100%',
+                      background: 'transparent',
+                      border: 'none',
+                      borderRadius: 10,
+                      padding: '10px 12px 10px 36px',
+                      paddingRight: 80,
+                      fontSize: 13,
+                      color: 'var(--text)',
+                      fontFamily: password && !showPass ? 'monospace' : 'inherit',
+                      outline: 'none',
+                      letterSpacing: password && !showPass ? '0.08em' : 'inherit',
+                    }}
                   />
-                  <div style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', display: 'flex', gap: 2 }}>
-                    <button
+                  <div style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', display: 'flex', gap: 3 }}>
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.85 }}
                       onClick={handleGenerate}
                       title="Generar contraseña segura"
                       style={{
-                        background: 'var(--accent-dim)', border: '1px solid rgba(99,102,241,0.2)',
-                        borderRadius: 5, cursor: 'pointer', padding: '3px 6px',
-                        color: 'var(--accent-light)', display: 'flex', alignItems: 'center',
+                        background: 'rgba(34,197,94,0.12)', border: '1px solid rgba(34,197,94,0.2)',
+                        borderRadius: 6, cursor: 'pointer', padding: '4px 7px',
+                        color: '#4ade80', display: 'flex', alignItems: 'center',
+                        transition: 'all 0.15s',
                       }}
+                      onMouseEnter={e => { e.currentTarget.style.background = 'rgba(34,197,94,0.2)' }}
+                      onMouseLeave={e => { e.currentTarget.style.background = 'rgba(34,197,94,0.12)' }}
                     >
                       <RefreshCw size={12} />
-                    </button>
-                    <button
+                    </motion.button>
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.85 }}
                       onClick={() => setShowPass(p => !p)}
                       style={{
                         background: 'none', border: 'none', cursor: 'pointer',
-                        color: 'var(--text-muted)', display: 'flex', alignItems: 'center', padding: 4,
+                        color: 'var(--text-muted)', display: 'flex', alignItems: 'center',
+                        padding: 4, borderRadius: 6,
+                        transition: 'color 0.15s',
                       }}
+                      onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-secondary)' }}
+                      onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)' }}
                     >
                       {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
 
                 {/* Strength bar */}
                 {password && (
-                  <div>
-                    <div style={{ height: 3, borderRadius: 99, background: 'var(--bg)', overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
+                    <div style={{ flex: 1, height: 4, borderRadius: 99, background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
                       <motion.div
+                        initial={{ width: 0 }}
                         animate={{ width: `${strength.score}%` }}
-                        transition={{ duration: 0.3 }}
+                        transition={{ duration: 0.4, ease: 'easeOut' }}
                         style={{ height: '100%', borderRadius: 99, background: strength.color }}
                       />
                     </div>
-                    <p style={{ fontSize: 11, color: strength.color, marginTop: 3 }}>{strength.label}</p>
+                    <span style={{ fontSize: 10, fontWeight: 600, color: strength.color, minWidth: 70, textAlign: 'right' }}>
+                      {strength.label}
+                    </span>
                   </div>
                 )}
               </div>
@@ -260,42 +354,77 @@ export default function AddCredentialModal({ editEntry = null, onClose }) {
                 onChange={e => setUrl(e.target.value)}
               />
 
-              {/* Category */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>Categoría</label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-                  {CATEGORIES.map(cat => (
-                    <button
-                      key={cat.value}
-                      type="button"
-                      onClick={() => setCategory(cat.value)}
-                      style={{
-                        display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        justifyContent: 'center', gap: 4,
-                        padding: '8px 4px',
-                        borderRadius: 8, border: '1px solid',
-                        cursor: 'pointer', fontSize: 10, fontWeight: 500,
-                        transition: 'all 0.15s',
-                        background: category === cat.value ? 'var(--accent-dim)' : 'var(--bg-elevated)',
-                        borderColor: category === cat.value ? 'rgba(99,102,241,0.4)' : 'var(--border)',
-                        color: category === cat.value ? 'var(--accent-light)' : 'var(--text-secondary)',
-                      }}
-                    >
-                      <cat.Icon size={14} />
-                      {cat.label}
-                    </button>
-                  ))}
+              {/* Category pills */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
+                  Categoría
+                </label>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {CATEGORIES.map(cat => {
+                    const isActive = category === cat.value
+                    return (
+                      <motion.button
+                        key={cat.value}
+                        type="button"
+                        whileTap={{ scale: 0.92 }}
+                        onClick={() => setCategory(cat.value)}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 5,
+                          padding: '6px 12px',
+                          borderRadius: 20,
+                          border: '1px solid',
+                          cursor: 'pointer', fontSize: 11, fontWeight: 500,
+                          transition: 'all 0.2s ease',
+                          background: isActive
+                            ? `${cat.color}18`
+                            : 'rgba(255,255,255,0.03)',
+                          borderColor: isActive
+                            ? `${cat.color}50`
+                            : 'rgba(255,255,255,0.08)',
+                          color: isActive
+                            ? cat.color
+                            : 'var(--text-muted)',
+                          boxShadow: isActive
+                            ? `0 0 16px ${cat.color}15`
+                            : 'none',
+                        }}
+                        onMouseEnter={e => {
+                          if (!isActive) {
+                            e.currentTarget.style.background = 'rgba(255,255,255,0.06)'
+                            e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)'
+                            e.currentTarget.style.color = 'var(--text-secondary)'
+                          }
+                        }}
+                        onMouseLeave={e => {
+                          if (!isActive) {
+                            e.currentTarget.style.background = 'rgba(255,255,255,0.03)'
+                            e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)'
+                            e.currentTarget.style.color = 'var(--text-muted)'
+                          }
+                        }}
+                      >
+                        <cat.Icon size={12} />
+                        {cat.label}
+                      </motion.button>
+                    )
+                  })}
                 </div>
               </div>
 
               {/* Notes */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
                   Notas (opcional)
                 </label>
-                <div style={{ position: 'relative' }}>
-                  <FileText size={14} style={{
-                    position: 'absolute', left: 11, top: 11,
+                <div style={{
+                  position: 'relative',
+                  borderRadius: 10,
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  transition: 'all 0.2s ease',
+                }}>
+                  <FileText size={15} style={{
+                    position: 'absolute', left: 12, top: 11,
                     color: 'var(--text-muted)', pointerEvents: 'none',
                   }} />
                   <textarea
@@ -303,18 +432,47 @@ export default function AddCredentialModal({ editEntry = null, onClose }) {
                     value={notes}
                     onChange={e => setNotes(e.target.value)}
                     rows={2}
-                    className="vault-input"
-                    style={{ paddingLeft: 32, fontSize: 13, resize: 'vertical', minHeight: 60 }}
+                    style={{
+                      width: '100%',
+                      background: 'transparent',
+                      border: 'none',
+                      borderRadius: 10,
+                      padding: '10px 12px 10px 36px',
+                      fontSize: 13,
+                      color: 'var(--text)',
+                      fontFamily: 'inherit',
+                      outline: 'none',
+                      resize: 'vertical',
+                      minHeight: 56,
+                    }}
                   />
                 </div>
               </div>
 
               {/* Submit */}
-              <button
+              <motion.button
                 type="submit"
                 disabled={loading}
-                className="btn-primary"
-                style={{ width: '100%', marginTop: 4 }}
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.98 }}
+                style={{
+                  width: '100%',
+                  marginTop: 6,
+                  padding: '12px 20px',
+                  borderRadius: 12,
+                  fontSize: 14,
+                  fontWeight: 600,
+                  background: loading
+                    ? 'rgba(22, 101, 52, 0.2)'
+                    : 'linear-gradient(135deg, rgba(22,101,52,0.35), rgba(22,101,52,0.2))',
+                  color: '#bbf7d0',
+                  border: '1px solid rgba(34, 197, 94, 0.25)',
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  transition: 'all 0.2s',
+                  letterSpacing: '0.01em',
+                  boxShadow: '0 4px 20px rgba(22, 163, 74, 0.15)',
+                }}
               >
                 {loading ? (
                   <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -329,12 +487,31 @@ export default function AddCredentialModal({ editEntry = null, onClose }) {
                     />
                     Guardando...
                   </span>
-                ) : isEdit ? 'Guardar cambios' : 'Guardar credencial'}
-              </button>
+                ) : (
+                  <>
+                    {isEdit ? <ShieldCheck size={16} /> : <Sparkles size={16} />}
+                    {isEdit ? 'Guardar cambios' : 'Guardar credencial'}
+                  </>
+                )}
+              </motion.button>
             </form>
           </div>
+
+          {/* Footer */}
+          <div style={{
+            padding: '10px 22px 14px',
+            borderTop: '1px solid rgba(255,255,255,0.05)',
+            textAlign: 'center',
+          }}>
+            <p style={{ fontSize: 10, color: 'var(--text-muted)', opacity: 0.6 }}>
+              {selectedCat
+                ? `Se guardará en la categoría ${selectedCat.label.toLowerCase()}`
+                : 'Selecciona una categoría para organizar tu credencial'
+              }
+            </p>
+          </div>
         </motion.div>
-      </div>
+      </motion.div>
     </AnimatePresence>
   )
 }

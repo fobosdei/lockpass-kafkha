@@ -126,7 +126,10 @@ function createWindow() {
 
 // ─── System Tray ─────────────────────────────────────────────────────────────
 function createTray() {
-  const icon = nativeImage.createEmpty()
+  const iconPath = path.join(__dirname, '../src/assets/icon.png')
+  const icon = require('fs').existsSync(iconPath)
+    ? nativeImage.createFromPath(iconPath).resize({ width: 20, height: 20 })
+    : nativeImage.createEmpty()
   tray = new Tray(icon)
 
   const contextMenu = Menu.buildFromTemplate([

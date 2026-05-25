@@ -13,8 +13,9 @@
  */
 const router = require('express').Router()
 const { body, param } = require('express-validator')
-const { requireAuth, getSupabaseAdmin } = require('../middleware/security')
+const { requireAuth, getSupabaseAdmin, isLocal: checkLocal } = require('../middleware/security')
 const CredentialController = require('../control/credentialController')
+const LocalAuditModel = require('../model/localAuditModel')
 
 // All routes require auth
 router.use(requireAuth)
@@ -115,15 +116,23 @@ router.post('/log', async (req, res) => {
   const ALLOWED = ['copy_password', 'copy_username', 'view_password', 'create', 'update', 'delete']
   if (!ALLOWED.includes(action)) return res.status(400).json({ error: 'Acción no válida' })
 
-  const supabase = getSupabaseAdmin()
   try {
-    await supabase.from('audit_logs').insert({
-      user_id: req.user.id,
-      credential_id: credentialId || null,
-      action,
-      ip_address: req.ip,
-      user_agent: req.headers['user-agent'],
-    })
+    if (checkLocal()) {
+      LocalAuditModel.log(req.user.id, action, {
+        credentialId: credentialId || null,
+        ip: req.ip,
+        userAgent: req.headers['user-agent'],
+      })
+    } else {
+      const supabase = getSupabaseAdmin()
+      await supabase.from('audit_logs').insert({
+        user_id: req.user.id,
+        credential_id: credentialId || null,
+        action,
+        ip_address: req.ip,
+        user_agent: req.headers['user-agent'],
+      })
+    }
     res.json({ logged: true })
   } catch (err) {
     res.json({ logged: false })

@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   Search, Plus, Lock, LogOut, Shield,
   Layers, Star, Users, Landmark, Briefcase, Mail, Box, Monitor,
+  Menu, X,
 } from 'lucide-react'
+import logoImg from '../assets/lock-pass.png'
 import useVaultStore from '../store/useVaultStore'
 import CredentialCard from './CredentialCard'
 import AddCredentialModal from './AddCredentialModal'
@@ -20,6 +22,8 @@ const CATEGORIES = [
   { value: 'otro',           label: 'Otro',      Icon: Box       },
 ]
 
+const SIDEBAR_WIDTH = 220
+
 export default function Dashboard() {
   const {
     user, credentials, searchQuery, selectedCategory,
@@ -28,38 +32,84 @@ export default function Dashboard() {
     fetchCredentials, lockVault, signOut,
   } = useVaultStore()
 
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+
   useEffect(() => { fetchCredentials() }, [])
 
   const filtered = useVaultStore(s => s.getFilteredCredentials())
 
-  return (
-    <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
+  const activeCategoryLabel = CATEGORIES.find(c => c.value === selectedCategory)?.label || 'Todas'
 
-      {/* ── Sidebar ─────────────────────────────────────────── */}
-      <aside style={{
-        width: 200,
-        background: 'rgba(12, 12, 15, 0.78)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
-        borderRight: '1px solid rgba(255,255,255,0.06)',
-        display: 'flex', flexDirection: 'column',
-        flexShrink: 0, overflow: 'hidden',
-      }}>
+  return (
+    <div style={{ display: 'flex', height: '100%', overflow: 'hidden', position: 'relative' }}>
+
+      {/* ── Sidebar Overlay ─────────────────────────────────── */}
+      <AnimatePresence>
+        {sidebarOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setSidebarOpen(false)}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 80,
+              background: 'rgba(0,0,0,0.45)',
+              backdropFilter: 'blur(2px)',
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* ── Floating Sidebar (Drawer) ───────────────────────── */}
+      <motion.aside
+        initial={false}
+        animate={{ x: sidebarOpen ? 0 : -SIDEBAR_WIDTH - 20 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+        style={{
+          position: 'fixed',
+          top: 12, bottom: 12, left: 12,
+          width: SIDEBAR_WIDTH,
+          zIndex: 90,
+          background: 'rgba(12, 12, 15, 0.88)',
+          backdropFilter: 'blur(24px)',
+          WebkitBackdropFilter: 'blur(24px)',
+          border: '1px solid rgba(255,255,255,0.08)',
+          borderRadius: 16,
+          display: 'flex', flexDirection: 'column',
+          overflow: 'hidden',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04)',
+        }}
+      >
         {/* Brand */}
         <div style={{ padding: '16px 14px 12px', borderBottom: '1px solid var(--border)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{
-              width: 28, height: 28, borderRadius: 7,
-              background: 'var(--accent-dim)',
-              border: '1px solid rgba(99,102,241,0.25)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <Shield size={14} style={{ color: 'var(--accent-light)' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{
+                width: 42, height: 42, borderRadius: 10,
+                background: 'var(--accent-dim)',
+                border: '1px solid rgba(99,102,241,0.25)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                overflow: 'hidden',
+                padding: 4,
+              }}>
+                <img src={logoImg} alt="Vault" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+              </div>
+              <div>
+                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', lineHeight: 1.2 }}>Vault</p>
+                <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>Password Manager</p>
+              </div>
             </div>
-            <div>
-              <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', lineHeight: 1.2 }}>Vault</p>
-              <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>Password Manager</p>
-            </div>
+            <button
+              onClick={() => setSidebarOpen(false)}
+              style={{
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--text-muted)', padding: 4, borderRadius: 6,
+                display: 'flex', alignItems: 'center',
+              }}
+            >
+              <X size={16} />
+            </button>
           </div>
         </div>
 
@@ -82,7 +132,7 @@ export default function Dashboard() {
             return (
               <button
                 key={cat.value}
-                onClick={() => setSelectedCategory(cat.value)}
+                onClick={() => { setSelectedCategory(cat.value); setSidebarOpen(false) }}
                 className={`nav-item ${isActive ? 'active' : ''}`}
                 style={{ width: '100%', marginBottom: 1 }}
               >
@@ -121,54 +171,110 @@ export default function Dashboard() {
             onClick={() => { if (confirm('¿Cerrar sesión?')) signOut() }}
           />
         </div>
-      </aside>
+      </motion.aside>
 
       {/* ── Main Content ─────────────────────────────────────── */}
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}>
 
-        {/* Toolbar */}
+        {/* ── Floating Top Bar (Menu + Search) ──────────────── */}
         <div style={{
-          padding: '12px 16px', borderBottom: '1px solid rgba(255,255,255,0.06)',
+          position: 'absolute',
+          top: 12, left: 12, right: 12,
+          zIndex: 50,
           display: 'flex', alignItems: 'center', gap: 10,
-          background: 'rgba(12, 12, 15, 0.72)',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
         }}>
-          <div style={{ flex: 1, position: 'relative' }}>
-            <Search size={14} style={{
-              position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)',
-              color: 'var(--text-muted)', pointerEvents: 'none',
-            }} />
-            <input
-              type="text"
-              placeholder="Buscar credenciales..."
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              className="vault-input"
-              style={{ paddingLeft: 32, fontSize: 13, height: 36 }}
-            />
-          </div>
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="btn-primary"
-            style={{ height: 36, padding: '0 14px', gap: 6, whiteSpace: 'nowrap' }}
+          {/* Menu button */}
+          <motion.button
+            whileTap={{ scale: 0.92 }}
+            onClick={() => setSidebarOpen(true)}
+            style={{
+              width: 40, height: 40, borderRadius: 12,
+              background: 'rgba(12, 12, 15, 0.78)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              cursor: 'pointer', color: 'var(--text-secondary)',
+              flexShrink: 0,
+              boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+            }}
           >
-            <Plus size={15} /> Nueva
-          </button>
+            <Menu size={18} />
+          </motion.button>
+
+          {/* Floating Search Bar */}
+          <div style={{
+            flex: 1,
+            position: 'relative',
+            maxWidth: 480,
+          }}>
+            <div style={{
+              display: 'flex', alignItems: 'center',
+              background: 'rgba(12, 12, 15, 0.78)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              borderRadius: 12,
+              padding: '0 4px 0 0',
+              boxShadow: '0 4px 20px rgba(0,0,0,0.3)',
+              height: 40,
+            }}>
+              <Search size={14} style={{
+                marginLeft: 12,
+                color: 'var(--text-muted)', pointerEvents: 'none', flexShrink: 0,
+              }} />
+              <input
+                type="text"
+                placeholder="Buscar credenciales..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                style={{
+                  flex: 1,
+                  background: 'transparent',
+                  border: 'none',
+                  padding: '8px 12px',
+                  fontSize: 13,
+                  color: 'var(--text)',
+                  outline: 'none',
+                  fontFamily: 'inherit',
+                }}
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  style={{
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    color: 'var(--text-muted)', padding: 4, borderRadius: 6,
+                    display: 'flex', alignItems: 'center', flexShrink: 0,
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Spacer to balance layout */}
+          <div style={{ width: 40, flexShrink: 0 }} />
         </div>
 
-        {/* Header */}
-        <div style={{ padding: '12px 16px 8px' }}>
-          <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
-            {CATEGORIES.find(c => c.value === selectedCategory)?.label || 'Todas'}
-          </h2>
-          <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            {filtered.length} {filtered.length === 1 ? 'credencial' : 'credenciales'}
-          </p>
-        </div>
+        {/* ── Scrollable Content Area ───────────────────────── */}
+        <div style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: '68px 16px 88px',
+        }}>
+          {/* Header */}
+          <div style={{ marginBottom: 12 }}>
+            <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
+              {activeCategoryLabel}
+            </h2>
+            <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {filtered.length} {filtered.length === 1 ? 'credencial' : 'credenciales'}
+            </p>
+          </div>
 
-        {/* List */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px 16px' }}>
+          {/* List */}
           {filtered.length === 0 ? (
             <EmptyState query={searchQuery} category={selectedCategory} onAdd={() => setShowAddModal(true)} />
           ) : (
@@ -180,6 +286,53 @@ export default function Dashboard() {
           )}
         </div>
       </main>
+
+      {/* ── Floating Action Button (Nueva) ──────────────────── */}
+      <motion.div
+        initial={{ scale: 0, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 0.2 }}
+        style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 60 }}
+      >
+        <motion.button
+          onClick={() => setShowAddModal(true)}
+          title="Nueva credencial"
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.93 }}
+          style={{
+            width: 56, height: 56,
+            borderRadius: '50%',
+            border: 'none',
+            cursor: 'pointer',
+            position: 'relative',
+            overflow: 'hidden',
+            background: 'radial-gradient(ellipse at 36% 26%, rgba(255,255,255,0.22) 0%, transparent 52%), rgba(255,255,255,0.04)',
+            backdropFilter: 'blur(4px) saturate(2.2) brightness(1.18)',
+            WebkitBackdropFilter: 'blur(4px) saturate(2.2) brightness(1.18)',
+            boxShadow: [
+              '0 12px 36px rgba(0,0,0,0.55)',
+              '0 4px 14px rgba(0,0,0,0.38)',
+              'inset 0 1.5px 0 rgba(255,255,255,0.32)',
+              'inset 0 -1px 0 rgba(0,0,0,0.22)',
+              'inset 1px 0 0 rgba(255,255,255,0.1)',
+            ].join(', '),
+            color: 'rgba(255,255,255,0.92)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {/* Specular highlight top-left */}
+          <div style={{
+            position: 'absolute', top: 5, left: 6,
+            width: '48%', height: '40%',
+            borderRadius: '50%',
+            background: 'radial-gradient(ellipse at 30% 30%, rgba(255,255,255,0.36) 0%, transparent 68%)',
+            pointerEvents: 'none',
+          }} />
+          <Plus size={22} style={{ position: 'relative', zIndex: 1, filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.55))' }} />
+        </motion.button>
+      </motion.div>
 
       {/* ── Modals ───────────────────────────────────────────── */}
       <AnimatePresence>

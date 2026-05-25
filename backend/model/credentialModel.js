@@ -1,12 +1,17 @@
 /**
- * Credential Model — Supabase operations for credentials table
- * Uses service_role key (bypasses RLS)
+ * Credential Model — Dual mode: Supabase (cloud) or SQLite (local)
+ * Uses service_role key (bypasses RLS) when in cloud mode
  * All actual data is encrypted — backend only stores ciphertext
  */
+const { isLocal, isCloud } = require('../db')
+const LocalCredentialModel = require('./localCredentialModel')
 const { getSupabaseAdmin } = require('../middleware/security')
 
 const CredentialModel = {
   async getAll(userId) {
+    if (isLocal()) {
+      return LocalCredentialModel.getAll(userId)
+    }
     const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('credentials')
@@ -19,6 +24,9 @@ const CredentialModel = {
   },
 
   async create(entry) {
+    if (isLocal()) {
+      return LocalCredentialModel.create(entry)
+    }
     const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('credentials')
@@ -30,6 +38,9 @@ const CredentialModel = {
   },
 
   async update(id, userId, updates) {
+    if (isLocal()) {
+      return LocalCredentialModel.update(id, userId, updates)
+    }
     const supabase = getSupabaseAdmin()
     const { data, error } = await supabase
       .from('credentials')
@@ -43,6 +54,9 @@ const CredentialModel = {
   },
 
   async remove(id, userId) {
+    if (isLocal()) {
+      return LocalCredentialModel.remove(id, userId)
+    }
     const supabase = getSupabaseAdmin()
     const { error } = await supabase
       .from('credentials')

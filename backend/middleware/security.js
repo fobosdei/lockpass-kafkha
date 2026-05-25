@@ -1,10 +1,13 @@
 /**
  * Security Middleware Stack
  * Protects against common web vulnerabilities
+ * Dual mode: Supabase (cloud) or SQLite local (offline)
  */
 const rateLimit = require('express-rate-limit')
 const helmet = require('helmet')
 const { createClient } = require('@supabase/supabase-js')
+const { isLocal, isCloud } = require('../db')
+const LocalAuth = require('../db/localAuth')
 
 // ─── Supabase Admin Client ────────────────────────────────────────────────────
 let supabaseAdmin = null
@@ -13,7 +16,7 @@ function getSupabaseAdmin() {
   if (!supabaseAdmin) {
     supabaseAdmin = createClient(
       process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY,  // Admin key — never expose to frontend
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
   }
@@ -42,7 +45,7 @@ const helmetConfig = helmet({
 
 // General API rate limit
 const generalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,   // 15 minutes
+  windowMs: 15 * 60 * 1000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
@@ -52,17 +55,17 @@ const generalLimiter = rateLimit({
 
 // Strict limiter for auth endpoints
 const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,   // 15 minutes
-  max: 10,                     // Only 10 auth attempts per window
+  windowMs: 15 * 60 * 1000,
+  max: 10,
   message: { error: 'Demasiados intentos de autenticación.' },
   keyGenerator: (req) => req.ip,
-  skipSuccessfulRequests: true, // Don't count successful logins
+  skipSuccessfulRequests: true,
 })
 
 // Vault unlock limiter
 const unlockLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000,    // 5 minutes
-  max: 5,                      // Only 5 unlock attempts
+  windowMs: 5 * 60 * 1000,
+  max: 5,
   message: { error: 'Demasiados intentos de desbloqueo. Espera 5 minutos.' },
   keyGenerator: (req) => req.ip + ':' + (req.user?.id || 'anon'),
 })
@@ -70,7 +73,8 @@ const unlockLimiter = rateLimit({
 // ─── JWT Auth Middleware ──────────────────────────────────────────────────────
 
 /**
- * Verifies Supabase JWT token from Authorization header
+ * Verifies token from Authorization header
+ * Supports local JWT (SQLite mode) or Supabase JWT (cloud mode)
  * Attaches the verified user to req.user
  */
 async function requireAuth(req, res, next) {
@@ -81,9 +85,20 @@ async function requireAuth(req, res, next) {
     }
 
     const token = authHeader.substring(7)
-    const supabase = getSupabaseAdmin()
 
-    // Verify token with Supabase
+    if (isLocal()) {
+      // Local mode: verify our own JWT
+      const user = LocalAuth.getUser(token)
+      if (!user) {
+        return res.status(401).json({ error: 'Token inválido o expirado' })
+      }
+      req.user = user
+      req.token = token
+      return next()
+    }
+
+    // Cloud mode: verify with Supabase
+    const supabase = getSupabaseAdmin()
     const { data: { user }, error } = await supabase.auth.getUser(token)
 
     if (error || !user) {
@@ -119,7 +134,6 @@ function requestLogger(req, res, next) {
 // ─── Sanitize Input ───────────────────────────────────────────────────────────
 
 function sanitizeInput(req, res, next) {
-  // Prevent path traversal
   const sanitizeString = (str) => {
     if (typeof str !== 'string') return str
     return str

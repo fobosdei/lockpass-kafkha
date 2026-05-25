@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { Shield, Minus, Square, X } from 'lucide-react'
+import { Minus, Square, X } from 'lucide-react'
+import logoImg from '../assets/lock-pass.png'
 
 export default function TitleBar({ title = 'Vault' }) {
   const [isMaximized, setIsMaximized] = useState(false)
@@ -37,7 +38,7 @@ export default function TitleBar({ title = 'Vault' }) {
     >
       {/* Brand */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-        <Shield size={15} style={{ color: 'var(--accent-light)' }} />
+        <img src={logoImg} alt="Vault" style={{ width: 24, height: 24, objectFit: 'contain' }} />
         <span style={{
           fontSize: 13,
           fontWeight: 600,
